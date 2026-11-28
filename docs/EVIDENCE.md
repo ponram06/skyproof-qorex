@@ -29,3 +29,19 @@ Rollup `skyproof-1`: [live state](https://api-testnet.qore.host/qorechain/rdk/v1
 | 18 | Independent audit rebuilds every pool payout from the chain | Every payout was owed: **5 of 5** | `cd rollup && npm run audit` · website, Proof page |
 
 Attacks that are refused, with tests and transactions: [ATTACKS.md](ATTACKS.md).
+
+## The judges' live demo, run end to end on 28 Nov 2026
+
+Two runs of the website's **Live demo** page, from a browser with no wallet and no QOR. Every step is a real transaction; the always-on service settled the batches, ran the watchtower and executed the payouts with no one at a keyboard.
+
+| Step | Run 1: "Operator ignores No" (rule broken) | Run 2: "Normal delivery" (insurer decides) |
+|---|---|---|
+| Drone operator flies: 16 signed, sealed posts (first shown) | [`6FB6F05C…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/6FB6F05CA24C18BE74CDF67FB7C06D927F1679ACFBB7C79AB93F97EC94ECAF01) flight `SKY-001-cheating-1795849528206` | [`893154B1…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/893154B1A9914EEDF57C846D328295EB6FD5C3DB3CF832DD1DDD68815977072D) flight `SKY-001-normal-1795850235545` |
+| Demo faucet funds a fresh filing wallet | [`84D574C4…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/84D574C46A3FBF7BE75C0C3C3EC4BA34B6081536C4DCC4DB76F462FECA660B32) (+ top-up [`EFBC9BFF…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/EFBC9BFF4D95A48C41263593551E32FB4D7ABCD53CFDDF586E04EAA9E68F68E4)) | [`46586404…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/46586404C50A8CC0BFFBEED688BC532B59004AEFC20AF6ABE87D29724B83BCC9) |
+| Wallet registers its ML-DSA-87 key (proof of possession) | [`8798A5FC…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/8798A5FC391F730E5360A81937DDD7323A09FCFC48A0EBECBE04F06E30CC9FE4) | [`D1132D2D…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/D1132D2D9F2462951C5A24EFF390C883FD74888DC4206D660319C63902738D35) |
+| Victim files the claim with its 1 QOR deposit | [`A513714D…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/A513714D6F9271B1A7AFF1CECF91CB42168930D7EA0B7E565B19151AC064BD0A) | [`19A8C4D7…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/19A8C4D722D17DAD912BEE168DC646C9A6DD1940DBC88DBD1E80A0259C2F4909) |
+| Verdict | Watchtower: **B4 "Respect a No" broken**, payout posted automatically | Watchtower: no rule broken → insurer **approves** [`D87E1B58…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/D87E1B58E26B9B6E930DF9525C60DB87955D9A3B99F4F1C12843B4C04CFC0067) |
+| `MsgExecuteWithdrawal` after the challenge window: 6 QOR to the victim's wallet | [`89CC9387…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/89CC9387697C91AA20B1069CDF84C5C0E19DB5E75F458381807F6BAD8C14BB3A) | [`8A576FB5…`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/8A576FB571D646509CA9D85FC739F6175628514D3700E13E66AC648F6B38C249) |
+| Wallet balance afterwards (read on chain) | 6.52 QOR | 6.46 QOR |
+
+Check the whole thing yourself in one command: `cd rollup && npm install && npm run judge`.
