@@ -155,6 +155,7 @@ Deploy the website, either way:
 - Website: [Vite](https://vitejs.dev) (MIT), [three.js](https://threejs.org) (MIT) for the 3D demo, [Leaflet](https://leafletjs.com) (BSD-2-Clause) with map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 - QoreX logo on the 3D drone: QoreChain's, used to mark the hackathon entry.
 - Hosting: an Azure VM with nginx and a Let's Encrypt certificate.
+- Demo video: 3D models from [Poly Pizza](https://poly.pizza): "Drone" by Silly Fear and "Apartment building" by Poly by Google ([CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)); characters, cars and trees by Quaternius, "Building B" by Kay Lousberg and "Cardboard Box" by Kenney (CC0). Narration: Microsoft neural text-to-speech via [edge-tts](https://github.com/rany2/edge-tts). Rendered with three.js and [Playwright](https://playwright.dev), edited with [FFmpeg](https://ffmpeg.org).
 
 The idea (a tamper-evident drone black box with automatic payouts) was first prototyped by our team at ETHGlobal Mumbai on other chains. This repository is a new build for QoreChain, written during the fest. How AI was used: [AI_USAGE.md](AI_USAGE.md).
 
