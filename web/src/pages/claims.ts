@@ -161,14 +161,6 @@ export function ready(params: string[]) {
 
 /* ---------- file a claim ---------- */
 
-const PAY_KEY = "skyproof.payTo";
-const savedPayTo = () => {
-  try {
-    return localStorage.getItem(PAY_KEY) ?? "";
-  } catch {
-    return "";
-  }
-};
 const QOR_ADDR = /^qor1[02-9ac-hj-np-z]{38,90}$/;
 const distM = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.hypot((a.lat - b.lat) * 111_320, (a.lon - b.lon) * 111_320 * Math.cos((a.lat * Math.PI) / 180));
 function flightWindow(f: Flight): { start?: number; end?: number } {
@@ -182,39 +174,16 @@ function flightWindow(f: Flight): { start?: number; end?: number } {
 function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
   const box = $("#fileBox");
   if (!w) {
-    box.innerHTML = `
-      <div class="field">
-        <div class="result ok"><span class="r-icon">i</span><div><b>No wallet needed.</b><span>A claim on QoreChain must be signed by an account with a quantum-safe (ML-DSA-87) key and carry a 1 QOR deposit. Most people don't have one, so this page makes a claim wallet for you. Its key is created in your browser and never leaves it, and it is yours: your payout and your deposit back land in it, and you can send them on to any other QoreChain wallet whenever you like. If you already have one, you can have the payout sent there directly (step 6).</span></div></div>
-        <div class="btn-row"><button class="btn primary lg" id="wNew">Start my claim</button><button type="button" class="linkbtn" id="wHave">I filed before: restore my claim wallet</button></div>
-        <div class="result warn"><span class="r-icon">!</span><div><b>Judges: the live demo does all of this in one click.</b><span><a class="link" href="#/demo">Open the live demo</a>. It funds a fresh wallet from the demo faucet.</span></div></div>
-        <form id="wRestore" hidden class="field"><label><span>Your 24 recovery words</span><textarea id="wWords" rows="2" autocomplete="off" spellcheck="false"></textarea></label><button class="btn">Restore</button></form>
-        <div id="fileOut" aria-live="polite"></div>
-      </div>`;
-    $("#wNew").onclick = async () => {
-      try {
-        localStorage.removeItem(PAY_KEY);
-      } catch {
-        /* nothing to forget */
-      }
-      renderFileBox(await createWallet(), flight);
-    };
-    $("#wHave").onclick = () => ($("#wRestore").hidden = false);
-    $("#wRestore").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        renderFileBox(await restoreWallet($<HTMLTextAreaElement>("#wWords").value), flight);
-      } catch (err) {
-        fail($("#fileOut"), err);
-      }
-    });
+    // The filing key is plumbing, not something the claimant has to think about: make it silently.
+    box.innerHTML = `<p class="muted"><i class="spin"></i> Preparing the form…</p>`;
+    createWallet().then((nw) => document.body.contains(box) && renderFileBox(nw, flight));
     return;
   }
   box.innerHTML = `
     <div class="field">
-      <div class="ev" style="border:1px solid var(--line);border-radius:12px"><span class="ev-k">Your claim wallet</span><span class="ev-v">${hash(w.address, ACCOUNT_URL(w.address), "Balance")} <span class="badge plain" id="wBal">Checking…</span></span></div>
-      <div id="wFund" hidden>${result("warn", `Fund your claim wallet with ${CLAIM_FUNDS_QOR} test QOR`, "That is the 1 QOR deposit (back with your payout) plus network fees. Send it from any QoreChain wallet, or judges can use the demo faucet below. This page checks every few seconds.")}
-        <p class="tiny" style="margin-top:8px"><button type="button" class="btn sm" id="wFaucet">Judges: fund it from the demo faucet</button> <span class="muted" id="wFaucetOut">Sends 1.6 test QOR to this new, empty address.</span></p></div>
       <form id="claimForm" class="field">
+        <label><span>1. Your QoreChain address</span><input id="cPayTo" placeholder="qor1…" class="mono" autocomplete="off" spellcheck="false" /><small>Your payout goes here: 5 QOR compensation plus your 1 QOR deposit back.</small></label>
+        <label class="inline-check tiny"><input type="checkbox" id="cNoAddr" /> I don't have a QoreChain wallet: keep the payout in this browser</label>
         <label><span>2. Where did it happen?</span><small>Click the map. Circles are where each registered drone may fly; red ones are no-fly zones.</small></label>
         <div id="cMap" class="claim-map"></div>
         <p class="tiny muted" id="cPinNote">No place chosen yet.</p>
@@ -225,28 +194,44 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
         <fieldset><legend>4. Which flight?</legend><p class="tiny muted" id="cHint"></p><div id="cMatch"></div></fieldset>
         <label><span>5. What happened?</span><textarea id="cNote" rows="3" maxlength="280" required placeholder="e.g. The parcel fell on my car near the drop point."></textarea></label>
         <label><span>Describe the place <em class="muted">(optional, public)</em></span><input id="cWhere" maxlength="140" placeholder="e.g. car park behind 12 Main St" /></label>
-        <fieldset><legend>6. Where should the payout go?</legend>
-          <label class="match-row"><input type="radio" name="cPay" value="self" checked /><span class="grow"><b>My claim wallet</b><span class="muted block tiny">The wallet this page made for you, shown above. Simplest.</span></span></label>
-          <label class="match-row"><input type="radio" name="cPay" value="own" /><span class="grow"><b>A QoreChain wallet I already have</b><span class="muted block tiny">Only if you have one. Paste its address (qor1…).</span><input id="cPayTo" placeholder="qor1…" class="mono" autocomplete="off" spellcheck="false" /></span></label>
-        </fieldset>
         <label><span>Photo proof <em class="muted">(optional)</em></span><input type="file" id="cPhoto" accept="image/*" /><small>The photo stays on your device. Only its SHA-256 fingerprint goes on chain.</small><small class="mono" id="cPhotoHash"></small></label>
-        <div class="btn-row"><button class="btn primary lg" id="cSend" disabled>Pay the 1 QOR deposit and file</button><span class="tiny muted">Deposit refunded with your payout · fees about 0.3 QOR</span></div>
+        <fieldset><legend>6. Pay the deposit and file</legend>
+          <p class="tiny muted">Filing costs ${CLAIM_FUNDS_QOR} QOR: the 1 QOR deposit (it comes back to you with the payout) and the network fees. Send it from your wallet to this claim's filing address. The page signs your claim from it with a quantum-safe key; you don't need to keep anything.</p>
+          <div class="ev" style="border:1px solid var(--line);border-radius:12px"><span class="ev-k">Filing address</span><span class="ev-v">${hash(w.address, ACCOUNT_URL(w.address), "Balance")} <span class="badge plain" id="wBal">Checking…</span></span></div>
+          <p class="tiny" id="wFund" hidden><button type="button" class="btn sm" id="wFaucet">Judges: fund it from the demo faucet</button> <span class="muted" id="wFaucetOut">Sends 1.6 test QOR. This page checks every few seconds.</span></p>
+          <div class="btn-row"><button class="btn primary lg" id="cSend" disabled>Pay the 1 QOR deposit and file</button></div>
+        </fieldset>
       </form>
       <div id="fileOut" aria-live="polite"></div>
-      <div class="money" id="wMoney">
-        <h4>This wallet and its money are yours</h4>
-        <p class="tiny muted">It is an ordinary QoreChain account. Nobody else, not SkyProof and not the insurer, holds its key. Your payout lands here, and you can get it out in either of two ways.</p>
-        <div class="money-step"><b>1. Keep your 24 recovery words.</b><span class="tiny muted">They are the wallet. With them you can open it again on any device ("I filed before: restore my claim wallet"). Write them down: if you clear this browser without them, the wallet is gone.</span>
+      <details class="how" id="wAdv"><summary>Filing key (advanced)</summary><div class="how-body money" id="wMoney">
+        <p class="tiny muted" id="wAdvNote">A QoreChain account made in this browser only to sign your claim. Nobody else holds its key. If you kept the payout here, or some QOR is left over, you can move it out.</p>
+        <div class="money-step"><b>Recovery words</b><span class="tiny muted">Open this filing key again on another device. Anyone with these words controls it.</span>
           <p class="mono words" id="wWordsShow" hidden>${esc(w.mnemonic)}</p>
           <div class="btn-row"><button type="button" class="btn sm" id="wShow">Show words</button><button type="button" class="btn sm" id="wCopyWords">Copy words</button></div></div>
-        <form class="money-step" id="wSend"><b>2. Send your QOR to another wallet.</b><span class="tiny muted">Any QoreChain address: a wallet app, an exchange account, a friend. Signed quantum-safe like every SkyProof transaction.</span>
+        <form class="money-step" id="wSend"><b>Send QOR to another wallet</b>
           <div class="grid-2"><label><span>To address</span><input id="wTo" class="mono" placeholder="qor1…" autocomplete="off" spellcheck="false" required /></label>
           <label><span>Amount (QOR)</span><input id="wAmt" type="number" min="0.000001" step="0.000001" placeholder="e.g. 6" /></label></div>
           <div class="btn-row"><button class="btn primary sm" id="wSendAll" type="button">Send everything</button><button class="btn sm" id="wSendAmt">Send this amount</button><span class="tiny muted">A small network fee is taken from the balance</span></div>
           <div id="wSendOut" aria-live="polite"></div></form>
-        <p class="tiny"><button type="button" class="linkbtn" id="wForget">Remove this wallet from this browser</button></p>
-      </div>
+        <form class="money-step" id="wRestore"><b>Filed from another browser?</b><span class="tiny muted">Paste that filing key's 24 words to open it here.</span><textarea id="wWords" rows="2" autocomplete="off" spellcheck="false"></textarea><div class="btn-row"><button class="btn sm">Restore</button><button type="button" class="linkbtn" id="wForget">Start over with a new filing key</button></div></form>
+      </div></details>
     </div>`;
+  $("#cNoAddr").addEventListener("change", () => {
+    const no = $<HTMLInputElement>("#cNoAddr").checked;
+    $<HTMLInputElement>("#cPayTo").disabled = no;
+    if (no) {
+      $<HTMLDetailsElement>("#wAdv").open = true;
+      $("#wAdvNote").innerHTML = "<b>Your payout will land here.</b> Save the recovery words below, or later send the QOR to any wallet with the button below.";
+    }
+  });
+  $("#wRestore").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      renderFileBox(await restoreWallet($<HTMLTextAreaElement>("#wWords").value), flight);
+    } catch (err) {
+      fail($("#wSendOut"), err);
+    }
+  });
   let funded = false;
   const refresh = async () => {
     try {
@@ -316,7 +301,7 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
   $("#wForget").onclick = () => {
     if ($("#wForget").dataset.sure !== "1") {
       $("#wForget").dataset.sure = "1";
-      $("#wForget").textContent = "Click again: I saved my words";
+      $("#wForget").textContent = "Click again: replace this filing key";
       return;
     }
     forgetWallet();
@@ -412,10 +397,10 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
     const drone = pf?.drone ?? (flightId.includes("@") ? flightId.split("@")[0] : $<HTMLSelectElement>("#cDrone").value);
     const note = $<HTMLTextAreaElement>("#cNote").value.trim();
     const whenV = $<HTMLInputElement>("#cWhen").value;
-    const ownPay = $<HTMLInputElement>('input[name="cPay"][value="own"]').checked;
+    const ownPay = !$<HTMLInputElement>("#cNoAddr").checked;
     const payTo = ownPay ? $<HTMLInputElement>("#cPayTo").value.trim().toLowerCase() : "";
     const out = $("#fileOut");
-    if (ownPay && !QOR_ADDR.test(payTo)) return void (out.innerHTML = result("bad", "That payout address isn't a QoreChain address"));
+    if (ownPay && !QOR_ADDR.test(payTo)) return void (out.innerHTML = result("bad", "Step 1: enter your QoreChain address", "It starts with qor1. No wallet? Tick “I don't have a QoreChain wallet”."));
     if (!note) return;
     if (flightId.includes("@") && (!whenV || (!pin && drone === "unknown-drone"))) return void (out.innerHTML = result("bad", "Say when it happened and click where", "For a flight that isn't listed, the claim must name what to look for."));
     if (!data.claimsPool) return void (out.innerHTML = result("bad", "Claims are paused", "The site's data has no claims pool yet."));

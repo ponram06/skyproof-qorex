@@ -449,3 +449,5 @@ legend { font-weight: 600; font-size: 14px; padding: 0 6px; }
 .money h4 { margin: 0; font-size: 15px; }
 .money-step { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line-2); }
 .money-step .words { word-break: break-word; }
+.inline-check { display: inline-flex !important; flex-direction: row !important; gap: 6px; align-items: center; font-weight: 500; cursor: pointer; }
+.inline-check input { width: auto; }
