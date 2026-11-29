@@ -282,7 +282,7 @@ function caption(r: Rec, finding?: { rule: string; detail: string } | { rule: st
   return undefined;
 }
 
-export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdict: Verdict, opts: { autoplay?: boolean; compact?: boolean; seed?: number; onBreach?: () => void; onEnd?: () => void } = {}): ArenaHandle {
+export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdict: Verdict, opts: { autoplay?: boolean; compact?: boolean; seed?: number; onBreach?: () => void; onEnd?: () => void; fill?: boolean; loop?: boolean; dusk?: boolean } = {}): ArenaHandle {
   root.innerHTML = `<div class="arena ${opts.compact ? "compact" : ""}">
      <div class="arena-main">
       <div class="arena-view"></div>
@@ -345,8 +345,9 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
 
   // ---- scene ------------------------------------------------------------------------
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xdfe7ee);
-  scene.fog = new THREE.Fog(0xdfe7ee, 160, 520);
+  const SKY = opts.dusk ? 0x1a2433 : 0xdfe7ee;
+  scene.background = new THREE.Color(SKY);
+  scene.fog = new THREE.Fog(SKY, opts.dusk ? 120 : 160, opts.dusk ? 460 : 520);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 2000);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -358,8 +359,8 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.47;
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7a5a, 1.15));
-  const sun = new THREE.DirectionalLight(0xfff4e0, 2.1);
+  scene.add(opts.dusk ? new THREE.HemisphereLight(0xb8c8ff, 0x3a4630, 0.95) : new THREE.HemisphereLight(0xffffff, 0x6b7a5a, 1.15));
+  const sun = new THREE.DirectionalLight(opts.dusk ? 0xffc89a : 0xfff4e0, opts.dusk ? 1.7 : 2.1);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 500 });
@@ -777,7 +778,7 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
   setOverview();
   const resize = () => {
     const w = view.clientWidth || 800;
-    const h = opts.compact ? Math.max(300, Math.round(w * 0.62)) : Math.max(360, Math.min(640, Math.round(w * 0.52)));
+    const h = opts.fill ? Math.max(240, view.clientHeight || root.clientHeight || 480) : opts.compact ? Math.max(300, Math.round(w * 0.62)) : Math.max(360, Math.min(640, Math.round(w * 0.52)));
     renderer.setSize(w, h);
     // The step panel is exactly as tall as the 3D view and its controls (beside it on wide screens).
     requestAnimationFrame(() => {
@@ -866,7 +867,8 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
     const slowWait = waits && simT > firstDeny!.t - 2000 && simT < (dropAct ? dropAct.t + 2500 : walkEnd);
     const slowmo = slowWait || (accident && simT > dropAct!.t - 2500 && simT < HIT_AT + 1500) || (windHit && simT > dropAct!.t - 2500 && simT < CAR_AT + 1500);
     if (playing && now >= holdUntil) simT = Math.min(t1, simT + dt * 1000 * (slowmo ? (slowWait ? 2.5 : 1) : speed));
-    if (simT >= t1 && playing && now >= holdUntil && events.every((e) => e.done)) {
+    if (simT >= t1 && playing && now >= holdUntil && events.every((e) => e.done) && opts.loop) seek(t0);
+    else if (simT >= t1 && playing && now >= holdUntil && events.every((e) => e.done)) {
       playing = false;
       play.textContent = "Replay";
       setCaption("End of flight", summary.title, summary.body, summary.tone);

@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SkyProof · Tamper-proof drone flight records</title>
-    <meta name="description" content="Drones record every move into a tamper-proof log on QoreChain. Break a safety rule, and the victim is paid automatically." />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111214'/><path d='M9 16h14M16 9v14' stroke='%23b9f227' stroke-width='3' stroke-linecap='round'/></svg>" />
-    <meta name="theme-color" content="#fafaf8" />
+    <title>SkyProof · Every drone flight, on the record</title>
+    <meta name="description" content="Drones log every move to a post-quantum record on QoreChain. Break a safety rule, and the victim who files a claim is paid automatically." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b9f227'/><path d='M9 16h14M16 9v14' stroke='%230b0f05' stroke-width='3' stroke-linecap='round'/></svg>" />
+    <meta name="theme-color" content="#07090d" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="SkyProof · Every drone flight, on the record" />
     <meta property="og:description" content="Drones log every move to a record nobody can edit. Break a safety rule, and the victim is paid automatically. Live on QoreChain testnet." />
@@ -14,40 +14,34 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header class="nav">
       <div class="wrap nav-in">
-        <a class="logo" href="#/"><span class="logo-mark" aria-hidden="true"></span>SkyProof</a>
+        <a class="logo" href="#/"><span class="logo-mark" aria-hidden="true"></span>SkyProof<small>testnet</small></a>
         <nav class="links" aria-label="Main">
           <a href="#/" data-r="">Home</a>
-          <a href="#/demo" data-r="demo">Live demo</a>
-          <a href="#/tour" data-r="tour">Guided tour</a>
-          <a href="#/claims" data-r="claims">File a claim</a>
-          <a href="#/insurer" data-r="insurer">Insurers</a>
-          <a href="#/operator" data-r="operator">Operators</a>
-          <details class="navmore" id="moreMenu">
-            <summary data-r="more">Check the proof</summary>
-            <div class="navmore-list">
-              <a href="#/flights" data-r="flights"><b>Flights</b><span>Every flight's signed record, and a tamper test</span></a>
-              <a href="#/investigate" data-r="investigate"><b>Open a sealed record</b><span>Read a flight with the investigator's key</span></a>
-              <a href="#/proof" data-r="proof"><b>Batches, payouts and audit</b><span>Verify settlement on QoreChain, live</span></a>
-            </div>
-          </details>
+          <a href="#/flights" data-r="flights">Flights</a>
+          <a href="#/claims" data-r="claims">Claims</a>
+          <a href="#/verify" data-r="verify">Verify</a>
+          <a href="#/lab" data-r="lab">Q-Day Lab</a>
+          <a href="#/judges" data-r="judges">Judges</a>
+          <a href="#/demo" data-r="demo" class="cta">Live demo</a>
         </nav>
-        <span id="live" class="live" title="QoreChain testnet">Connecting…</span>
-        <button class="menu" id="menu" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+        <span id="live" class="live" title="QoreChain testnet (qorechain-diana)">Connecting…</span>
+        <button class="menu" id="menu" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
       </div>
     </header>
+    <div id="ticker"></div>
 
-    <main id="app" tabindex="-1"><div class="wrap loading"><i class="spin"></i>Loading SkyProof…</div></main>
+    <main id="app" tabindex="-1"><div class="wrap loading"><i class="spin"></i>Reading QoreChain…</div></main>
 
     <footer class="foot">
       <div class="wrap foot-in">
-        <span><b>SkyProof</b> · Built for QoreChain Build Before Q-Day</span>
-        <span class="foot-links"><a href="https://github.com/ponram06/skyproof-qorex">GitHub</a><a href="https://build.qorechain.io/p/skyproof">Project</a><span id="generated"></span></span>
+        <span><b>SkyProof</b> · rollup <span class="mono">skyproof-1</span> on QoreChain testnet · built for Build Before Q-Day</span>
+        <span><span id="generated"></span><a href="https://github.com/ponram06/skyproof-qorex" target="_blank" rel="noopener">GitHub</a><a href="#/judges">For judges</a></span>
       </div>
     </footer>
     <script type="module" src="/src/main.ts"></script>

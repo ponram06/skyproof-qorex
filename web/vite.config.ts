@@ -9,6 +9,10 @@ export default defineConfig({
     // The investigator view imports the rules from ../rollup, so the browser judges with the same code.
     fs: { allow: [".."] },
     proxy: {
+      // SKYPROOF_LIVE=1 npm run dev: read the live site's data and demo service instead of public/skyproof.json.
+      ...(process.env.SKYPROOF_LIVE
+        ? Object.fromEntries(["/skyproof.json", "/skyproof-bodies.json", "/api/demo"].map((p) => [p, { target: "https://skyproof-qorex.malaysiawest.cloudapp.azure.com", changeOrigin: true }]))
+        : {}),
       "/api/rest": { target: "https://api-testnet.qore.host", changeOrigin: true, rewrite: (p) => p.replace(/^\/api\/rest/, "") },
       "/api/rpc": { target: "https://rpc-testnet.qore.host", changeOrigin: true, rewrite: (p) => p.replace(/^\/api\/rpc/, "") },
     },
