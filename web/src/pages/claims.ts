@@ -8,7 +8,7 @@ import {
   type Claim, type Flight,
 } from "../core";
 import { flightLink, resolveTxs, stageOf, timeline } from "../cases";
-import { balanceUqor, CLAIM_FUNDS_QOR, createWallet, fileClaim, fileFingerprint, forgetWallet, loadWallet, restoreWallet, sendQor, type ClaimWallet } from "../wallet";
+import { balanceUqor, CLAIM_FEE_QOR, CLAIM_FUNDS_QOR, createWallet, fileClaim, fileFingerprint, forgetWallet, loadWallet, restoreWallet, sendQor, type ClaimWallet } from "../wallet";
 
 const FILED_KEY = "skyproof.filed.v1";
 const filed = (): Record<string, string> => {
@@ -195,11 +195,19 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
         <label><span>5. What happened?</span><textarea id="cNote" rows="3" maxlength="280" required placeholder="e.g. The parcel fell on my car near the drop point."></textarea></label>
         <label><span>Describe the place <em class="muted">(optional, public)</em></span><input id="cWhere" maxlength="140" placeholder="e.g. car park behind 12 Main St" /></label>
         <label><span>Photo proof <em class="muted">(optional)</em></span><input type="file" id="cPhoto" accept="image/*" /><small>The photo stays on your device. Only its SHA-256 fingerprint goes on chain.</small><small class="mono" id="cPhotoHash"></small></label>
-        <fieldset><legend>6. Pay the deposit and file</legend>
-          <p class="tiny muted">Filing costs ${CLAIM_FUNDS_QOR} QOR: the 1 QOR deposit (it comes back to you with the payout) and the network fees. Send it from your wallet to this claim's filing address. The page signs your claim from it with a quantum-safe key; you don't need to keep anything.</p>
-          <div class="ev" style="border:1px solid var(--line);border-radius:12px"><span class="ev-k">Filing address</span><span class="ev-v">${hash(w.address, ACCOUNT_URL(w.address), "Balance")} <span class="badge plain" id="wBal">Checking…</span></span></div>
-          <p class="tiny" id="wFund" hidden><button type="button" class="btn sm" id="wFaucet">Judges: fund it from the demo faucet</button> <span class="muted" id="wFaucetOut">Sends 1.6 test QOR. This page checks every few seconds.</span></p>
-          <div class="btn-row"><button class="btn primary lg" id="cSend" disabled>Pay the 1 QOR deposit and file</button></div>
+        <fieldset><legend>6. File your claim</legend>
+          <div class="cost">
+            <div class="cost-row"><span><b>Refundable deposit</b><small>Comes back to you with your payout. Kept only if the claim is rejected, so nobody files fake claims for free.</small></span><b class="cost-v">1 QOR <span class="badge ok">refunded</span></b></div>
+            <div class="cost-row"><span><b>Network fee</b><small>Paid to QoreChain to record your claim on chain. This is the only real cost of filing.</small></span><b class="cost-v">≈ ${CLAIM_FEE_QOR} QOR</b></div>
+            <div class="cost-row total"><span><b>Send to your filing address</b><small>Anything not used stays yours (see Filing key, below).</small></span><b class="cost-v">${CLAIM_FUNDS_QOR} QOR</b></div>
+          </div>
+          <div class="fund-box">
+            <span class="tiny muted">Your filing address, made in this browser to sign this claim with a quantum-safe key</span>
+            <div class="fund-addr"><code class="mono">${esc(w.address)}</code><button type="button" class="btn sm" id="wCopyAddr">Copy</button></div>
+            <div class="fund-status" id="wBal"><i class="spin"></i> Checking the balance…</div>
+            <p class="tiny" id="wFund" hidden><button type="button" class="btn sm" id="wFaucet">Judges: fund it from the demo faucet</button> <span class="muted" id="wFaucetOut">Sends ${CLAIM_FUNDS_QOR} test QOR.</span></p>
+          </div>
+          <div class="btn-row"><button class="btn primary lg" id="cSend" disabled>File my claim</button><span class="tiny muted">Pays the 1 QOR deposit and the fee in one transaction</span></div>
         </fieldset>
       </form>
       <div id="fileOut" aria-live="polite"></div>
@@ -237,8 +245,10 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
     try {
       const b = await balanceUqor(w.address);
       funded = Number(b) / 1e6 >= CLAIM_FUNDS_QOR - 0.05;
-      $("#wBal").className = `badge ${funded ? "ok" : "warn"}`;
-      $("#wBal").textContent = `${qor(b)} QOR`;
+      $("#wBal").className = `fund-status ${funded ? "ok" : "wait"}`;
+      $("#wBal").innerHTML = funded
+        ? `✓ Received ${qor(b)} QOR. Ready to file.`
+        : `<i class="spin"></i> Waiting for ${CLAIM_FUNDS_QOR} QOR${b > 0n ? ` (${qor(b)} received so far)` : ""}. This page checks every few seconds.`;
       $("#wFund").hidden = funded;
       $<HTMLButtonElement>("#cSend").disabled = !funded;
     } catch {
@@ -258,6 +268,14 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
     } catch (e) {
       out.innerHTML = `<span class="alert">${esc(e instanceof Error ? e.message : String(e))}</span>`;
       $<HTMLButtonElement>("#wFaucet").disabled = false;
+    }
+  };
+  $("#wCopyAddr").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(w.address);
+      $("#wCopyAddr").textContent = "Copied";
+    } catch {
+      /* the address is on screen to copy by hand */
     }
   };
   $("#wShow").onclick = () => {

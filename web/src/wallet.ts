@@ -20,8 +20,14 @@ import { claimPost, decisionPost, type Claim, type Decision } from "../../rollup
 const STORE = "skyproof.claimWallet.v1";
 const REST = `${location.origin}/api/rest`;
 const GAS_PRICE = 0.15; // uqor per gas, the SDK default
-/** What filing costs: the 1 QOR refundable deposit, the one-time ML-DSA-87 key registration (about 0.22 QOR) and the claim fee. */
-export const CLAIM_FUNDS_QOR = 1.5;
+/**
+ * What a filing address needs: the 1 QOR refundable deposit (QoreChain's minimum
+ * rollup deposit) plus the network fees, about 0.14 QOR measured on testnet
+ * (the one-time ML-DSA-87 key registration and the claim itself), with headroom.
+ */
+export const CLAIM_FUNDS_QOR = 1.25;
+/** The fees part of it, as shown to the claimant. */
+export const CLAIM_FEE_QOR = 0.15;
 
 export interface ClaimWallet {
   mnemonic: string;

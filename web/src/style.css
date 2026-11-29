@@ -451,3 +451,18 @@ legend { font-weight: 600; font-size: 14px; padding: 0 6px; }
 .money-step .words { word-break: break-word; }
 .inline-check { display: inline-flex !important; flex-direction: row !important; gap: 6px; align-items: center; font-weight: 500; cursor: pointer; }
 .inline-check input { width: auto; }
+.cost { border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; background: #fff; }
+.cost-row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--line); align-items: flex-start; }
+.cost-row:first-child { border-top: 0; }
+.cost-row > span { display: grid; gap: 2px; }
+.cost-row small { color: var(--muted); font-size: 12.5px; }
+.cost-v { white-space: nowrap; font-size: 15px; display: inline-flex; gap: 8px; align-items: center; }
+.cost-row.total { background: var(--lime-soft); }
+.cost-row.total .cost-v { color: var(--lime); font-size: 17px; }
+.fund-box { margin-top: 12px; border: 1px dashed var(--line-2); border-radius: 12px; padding: 12px 16px; display: grid; gap: 8px; background: #f8fbff; }
+.fund-addr { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fund-addr code { word-break: break-all; font-size: 13px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; flex: 1 1 260px; }
+.fund-status { font-size: 13.5px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.fund-status.ok { color: var(--ok); }
+.fund-status.wait { color: var(--warn); }
+.cost-row > span > b { font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.3; letter-spacing: 0; }

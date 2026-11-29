@@ -221,7 +221,7 @@ function step2(): Panel {
       return { main: head(1, "Person on the ground", "File a claim for this flight", "") + pausedNote(budgetLow() ? "The demo faucet is nearly empty." : "Today's demo wallets are used up."), ev: nothingYet("The filing transaction appears here.") };
     const note = run.scenario === "wind" ? "The parcel blew onto my parked car and dented the roof." : "The parcel fell on me near the drop point.";
     return {
-      main: `${head(1, "Person on the ground", "File a claim for this flight", "Your browser makes a fresh wallet with a quantum-safe key. The demo faucet funds it with 1.6 test QOR: the 1 QOR deposit plus fees.")}
+      main: `${head(1, "Person on the ground", "File a claim for this flight", "Your browser makes a fresh wallet with a quantum-safe key. The demo faucet funds it with 1.25 test QOR: the 1 QOR refundable deposit plus about 0.15 QOR of network fees.")}
         <div class="stage-act">
           <label><span>What happened?</span><textarea id="note" rows="2" maxlength="280">${esc(note)}</textarea></label>
           <button class="btn primary lg" id="go">File a claim for this flight</button>
