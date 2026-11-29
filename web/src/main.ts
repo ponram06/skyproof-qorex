@@ -7,6 +7,8 @@ import * as flightsPage from "./pages/flights";
 import * as claims from "./pages/claims";
 import * as verify from "./pages/verifyPage";
 import * as lab from "./pages/lab";
+import * as judges from "./pages/judges";
+import * as desks from "./pages/desks";
 
 export interface Page {
   render(params: string[]): string;
@@ -20,9 +22,13 @@ const pages: Record<string, Page> = {
   claims,
   verify,
   lab,
+  judges,
+  insurer: desks.insurer,
+  investigate: desks.investigator,
+  operator: desks.operator,
 };
 // Old links keep working.
-const ALIAS: Record<string, string> = { proof: "verify" };
+const ALIAS: Record<string, string> = { proof: "verify", tour: "judges" };
 
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
