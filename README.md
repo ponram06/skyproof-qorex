@@ -6,18 +6,18 @@ QoreChain *Build Before Q-Day* · category **Protocol Builders** · rollup [`sky
 
 [![Tests](https://github.com/ponram06/skyproof-qorex/actions/workflows/test.yml/badge.svg)](https://github.com/ponram06/skyproof-qorex/actions/workflows/test.yml)
 
-## For judges: verify it in 3 minutes
+## For judges: verify it in 5 minutes
 
 **Live site: https://skyproof-qorex.malaysiawest.cloudapp.azure.com** (no wallet, no QOR, no install; works on a phone)
 
-1. **Play every role, live on chain (5 min + the 1 h challenge window).** **Live demo**: fly a delivery as the operator (16 signed, sealed posts), get hurt by it and file a claim from a fresh wallet the demo faucet funds, watch the watchtower judge it, decide it as the insurer if no rule was broken, open the sealed record as the investigator, and watch the payout reach your wallet. The page remembers your run: come back after the challenge window to see the money arrive.
-2. **Watch it (30 s).** Home → *Try it* → **Operator ignores "No"**: the drone drops on a person after its safety check said No. Then **Too windy**: a gust blows the parcel onto a car.
-3. **Follow one past flight (60 s).** **Guided tour**: one flight from take-off to payout. Every *Check* button asks QoreChain live from your browser.
-4. **Open a sealed record (30 s).** *Check the proof* → **Open a sealed record**, demo code **`skyproof-demo`**. A wrong code leaves it sealed (ML-KEM-1024).
-5. **Be the insurer (30 s).** **Insurers**, demo code **`skyproof-demo`**: check a real and a fake photo against the fingerprint on chain and open the record. The practice claim is a dry run; claims **you** filed in the live demo are decided for real, signed with the insurer's key.
+1. **Validate in 5 minutes.** Open **Judges**: six checks, each one action with the result you should see, linked to a real flight, batch, claim, lab exercise and the upheld fraud proof.
+2. **Play every role, live on chain (5 min + the 1 h challenge window).** **Live demo**: one saved run, one step at a time. Fly a delivery as the operator, file a claim from a fresh wallet the demo faucet funds, see the watchtower's verdict (and re-run the six rules in your browser), decide it as the insurer if no rule was broken, and get paid. Every finished step shows its transaction and the field to check. During the challenge window, *Inspect a completed payout* shows an earlier settled case; come back later to see your own.
+3. **Change one byte (30 s).** **Flights** → any flight → a signed log part → *Change one byte*: the drone's ML-DSA-87 check goes Invalid; *Reset* makes it Valid; *Compare with QoreChain's copy* matches the bytes on chain. *Real record* replays what the drone logged, opened from its sealed parts.
+4. **Verify anything (30 s).** **Verify**: paste any SkyProof transaction hash or a batch number. The page identifies it and checks it against QoreChain: settlement receipt, withdrawals root recomputed in the browser, challenge deadline, drone signatures, claims, decisions, payouts, fraud proofs.
+5. **Q-Day Lab (1 min).** Sign one message with ML-DSA-87 and ECDSA and edit it; seal a record with ML-KEM-1024, try another key, open it with the investigator key (demo code for the desks: **`skyproof-demo`**).
 6. **Check the chain (1 min).** `cd rollup && npm install && npm run judge`: every requirement checked against testnet, PASS/FAIL, no keys needed. [EVIDENCE.md](docs/EVIDENCE.md): every step from rollup creation to payout and the upheld fraud proof, one click each. [ATTACKS.md](docs/ATTACKS.md): 19 attacks refused, each with a test or a transaction.
 
-**What is simulated, and what is not.** The drone flights come from a seeded flight simulator (there is no real drone), and the demo claims are filed by judges or by us. Everything else is real on QoreChain testnet: every flight part, claim, deposit, batch, verdict input, insurer decision, payout and withdrawal is a transaction you can look up. Apart from the home page's *Try it* animation (a simulation in your browser, labelled as one), every flight, claim, verdict, payout and number on the website is read from the chain; its data file is re-exported from the chain every minute by the always-on service.
+**What is simulated, and what is not.** The drone flights come from a seeded flight simulator (there is no real drone), and the demo claims are filed by judges or by us. Everything else is real on QoreChain testnet: every flight part, claim, deposit, batch, verdict input, insurer decision, payout and withdrawal is a transaction you can look up. Apart from the 3D replays labelled *Simulated flight*, every flight, claim, verdict, payout and number on the website is read from the chain; its data file is re-exported from the chain every minute by the always-on service.
 
 | | |
 |---|---|
@@ -72,7 +72,7 @@ On a chain with only ECDSA, every one of these would be either missing or classi
 | Requirement | How | Proof |
 |---|---|---|
 | ML-DSA-signed batches | Creator's ML-DSA-87 `anchor_signature` on every `MsgSubmitBatch` | batch txs in [DEPLOYMENTS](docs/DEPLOYMENTS.md) |
-| Verified settlement receipt | `verifySettlementReceipt` against live chain state: 6/6 checks | [`rollup/receipts/`](rollup/receipts) · website, Proof page, "Verify" |
+| Verified settlement receipt | `verifySettlementReceipt` against live chain state: 6/6 checks | [`rollup/receipts/`](rollup/receipts) · website, Verify page |
 | Watchtower | Re-execution + qledger fraud proofs + flight judging | [`rollup/src/watchtower.ts`](rollup/src/watchtower.ts), [`ledger.ts`](rollup/src/ledger.ts) |
 | Withdrawal | Payouts and bond exits as qledger `WITHDRAW` → `MsgExecuteWithdrawal` | 5 QOR paid to a victim on testnet: tx `2C6A0DDB…` ([DEPLOYMENTS](docs/DEPLOYMENTS.md)) |
 | ML-KEM data protection | Segments sealed to registered ML-KEM-1024 keys; the chain only stores ciphertext | [`rollup/src/flight/segment.ts`](rollup/src/flight/segment.ts) |
@@ -101,15 +101,14 @@ On a chain with only ECDSA, every one of these would be either missing or classi
 
 | Page | For | What it does |
 |---|---|---|
-| **Live demo** | Judges | Play every role on chain: fly, claim (faucet-funded wallet), watchtower verdict, insurer decision, sealed record, payout, with a live progress tracker |
-| **Guided tour** | Judges | One real flight end to end in seven steps, with live checks: each signed part matched byte for byte with QoreChain's copy, a tamper attempt, the claim, the verdict, the payout tx and the fraud-proof tx read from the chain |
-| **Home** | Everyone | 3D demo of four situations (safe, waits for a person, person hit, car hit in wind), judged in the browser by the same rules code as the watchtower |
-| **Flights** | Everyone | Real flights, their ML-DSA-87 signatures and a tamper test |
-| **Claims** | Victims | (Judges: one-click demo faucet.) File a claim from a quantum-safe browser wallet: name the drone and the time, and the page finds the flight that was in the air (or claim one the operator never published). Deposit, photo fingerprint, and a live lookup of your claims and balance |
-| **Insurers** | Insurer | Claims sent to review: check the victim's photo, open the sealed record, approve or reject with a signed decision (judges' own demo claims: posted for real with the demo code) |
-| **Operators** | Drone operators | Fly a demo flight now; your drones, flight log, bond, claims against you and their cost, and the rollup inbox read live |
-| **Proof** | Anyone | Live settlement-receipt verification, every payout (amount, recipient, batch), the independent payout audit, upheld fraud proofs |
-| **Investigate** | Investigator | ML-KEM-1024 decryption and 3D replay of on-chain flights |
+| **Home** | Everyone | The pitch over a 3D replay, a live ticker of chain events (each opens its transaction), four totals that open the records they count |
+| **Live demo** | Judges | Play every role on chain in one saved run: fly, claim (faucet-funded wallet), watchtower verdict, insurer decision, payout, with the evidence for each step |
+| **Flights** | Everyone | Every flight: simulated or real replay, its signed log parts, the exact signed bytes and a change-one-byte test, compared with QoreChain's copy |
+| **Claims** | Victims | File a claim from a quantum-safe browser wallet (name the drone and time; the page finds the flight), and one timeline per claim from filing to withdrawal |
+| **Verify** | Anyone | Paste a transaction hash or batch number: receipt, roots, deadline and signature checks run in the browser. Batch, payout, audit and fraud-proof history |
+| **Q-Day Lab** | Anyone | ML-DSA-87 vs ECDSA sign-and-tamper; ML-KEM-1024 seal and open |
+| **Judges** | Judges | Validate-in-5-minutes checklist, links to the evidence, FAQ |
+| Operator, Insurer, Investigator desks | Each role | Opened from the demo and the home page: fly a flight and watch the inbox; decide claims in review (demo code for judges' own claims); open any sealed record |
 
 ## Run it
 
