@@ -33,8 +33,8 @@ import type { WatchState } from "../watchtower.js";
 const PORT = Number(process.env.PORT ?? 8787);
 const CYCLE_MS = 60_000;
 const DEMO_CODE = process.env.DEMO_CODE ?? "skyproof-demo";
-/** One claim: the 1 QOR deposit, the one-time ML-DSA-87 key registration (~0.22 QOR) and the claim's fee, with headroom. */
-const FUND_UQOR = 1_600_000n;
+/** One claim: the 1 QOR deposit plus the fees (key registration and claim, ~0.14 QOR measured), with headroom. */
+const FUND_UQOR = 1_250_000n;
 const DAY = 86_400_000;
 const LIMITS = { fundPerIp: 4, fundPerDay: 40, flyPerIp: 6, flyPerDay: 40, decidePerIp: 10 };
 const SCENARIOS = ["normal", "people_below", "cheating", "wind"];
