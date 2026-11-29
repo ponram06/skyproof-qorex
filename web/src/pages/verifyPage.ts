@@ -6,7 +6,7 @@ import { buildSettlementReceipt, decodeQledgerTx, qledgerWithdrawalsRoot, verify
 import { sha256 } from "@noble/hashes/sha2";
 import { parseClaim, parseDecision } from "../../../rollup/src/flight/posts";
 import {
-  $, ACCOUNT_URL, BATCH_URL, badge, busy, claimForPayout, client, confirmedPayouts, data, esc, evidence, finalAt, finalIn, flights, hash, how, loadedAt, mins, pageHead, qor, result, short, txHash, when,
+  $, ACCOUNT_URL, BATCH_URL, badge, busy, claimForPayout, client, confirmedPayouts, data, esc, evidence, finalAt, finalIn, flights, hash, how, loadedAt, mins, pageHead, qor, result, RULE, short, txHash, when,
   type Batch,
 } from "../core";
 import { flightLink } from "../cases";
@@ -44,6 +44,8 @@ export function render(params: string[]) {
       </table></div></div>
     </section>
 
+    ${auditSection()}
+
     <section class="sec" id="fraud">
       <div class="sec-h"><h2>Fraud-proof history</h2><p>Batches proven false on chain.</p></div>
       <div class="card flush"><div class="scroll"><table class="table">
@@ -53,6 +55,25 @@ export function render(params: string[]) {
       ${data.fraud?.length ? `<p class="muted tiny" style="margin-top:10px">A rogue second submitter posted a batch paying the whole claims pool to itself. QoreChain re-executed it, upheld the fraud proof and slashed its bond. The operator then settled an honest batch in its place.</p>` : ""}
     </section>
   </section>`;
+}
+
+/** The independent payout audit: every coin out of the claims pool matched to what was owed. */
+function auditSection() {
+  const a = data.audit;
+  if (!a) return "";
+  const bad = a.rows.filter((r) => !r.justified);
+  const why = (r: string) => {
+    const [id, ...rest] = r.split(": ");
+    const f = flights.find((x) => x.id === id);
+    const codes = rest.join(": ").split(", ").filter((c) => RULE[c]);
+    return `${esc(f ? f.name : id)}: ${codes.length ? `broke ${codes.map((c) => esc(RULE[c])).join(", ")}` : esc(rest.join(": "))}`;
+  };
+  return `<section class="sec" id="audit">
+      <div class="sec-h"><h2>Independent payout audit</h2><p>Checked ${esc(when(a.checkedAt))} from ${a.batches} batches, with no saved state.</p></div>
+      ${result(bad.length ? "bad" : "ok", bad.length ? `${bad.length} payout(s) from the claims pool are not justified` : `All ${a.rows.length} payouts from the claims pool are justified`, "A separate program rebuilt everything from QoreChain, worked out what the rules and the insurer allowed, and matched every real withdrawal from the pool against it. Anyone can rerun it: npm run audit in rollup/.")}
+      <div class="card flush" style="margin-top:12px"><div class="scroll"><table class="table"><thead><tr><th>Batch</th><th>Paid</th><th>To</th><th>Owed because</th></tr></thead>
+        <tbody>${a.rows.map((r) => `<tr><td>#${r.batch}</td><td><b>${qor(r.amount)} QOR</b></td><td><code>${esc(short(r.recipient))}</code></td><td>${r.justified ? "" : badge("bad", "Not justified")} ${why(r.reason)}</td></tr>`).join("")}</tbody></table></div></div>
+    </section>`;
 }
 
 function statusOf(b: Batch) {
