@@ -3,6 +3,7 @@ import { $, $$, chain, clearTimers, data, esc, loadData, qor, refreshData, short
 import { disposeArenas } from "./scene";
 import * as home from "./pages/home";
 import * as flightsPage from "./pages/flights";
+import * as claims from "./pages/claims";
 import * as verify from "./pages/verifyPage";
 
 export interface Page {
@@ -13,6 +14,7 @@ export interface Page {
 const pages: Record<string, Page> = {
   "": home,
   flights: flightsPage,
+  claims,
   verify,
 };
 // Old links keep working.
