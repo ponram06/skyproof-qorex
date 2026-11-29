@@ -6,6 +6,7 @@ import * as demo from "./pages/demo";
 import * as flightsPage from "./pages/flights";
 import * as claims from "./pages/claims";
 import * as verify from "./pages/verifyPage";
+import * as lab from "./pages/lab";
 
 export interface Page {
   render(params: string[]): string;
@@ -18,6 +19,7 @@ const pages: Record<string, Page> = {
   flights: flightsPage,
   claims,
   verify,
+  lab,
 };
 // Old links keep working.
 const ALIAS: Record<string, string> = { proof: "verify" };
