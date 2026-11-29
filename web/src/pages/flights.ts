@@ -84,7 +84,7 @@ function partView() {
   if (!bytes) bytes = original.slice();
   const ok = verifyHeaderBytes(bytes, s.signature, data.drones[f.drone].publicKey);
   const text = new TextDecoder().decode(bytes);
-  const shown = changed >= 0 ? `${esc(text.slice(0, changed))}<mark>${esc(text[changed])}</mark>${esc(text.slice(changed + 1))}` : esc(text).replace(esc(`"flight":"${f.id}"`), `<mark style="background:#b9f22733;color:var(--lime)">${esc(`"flight":"${f.id}"`)}</mark>`);
+  const shown = changed >= 0 ? `${esc(text.slice(0, changed))}<mark>${esc(text[changed])}</mark>${esc(text.slice(changed + 1))}` : esc(text).replace(esc(`"flight":"${f.id}"`), `<mark style="background:#0a6cff1f;color:#0a5bd0">${esc(`"flight":"${f.id}"`)}</mark>`);
   $$<HTMLButtonElement>("[data-part]").forEach((b) => b.classList.toggle("on", Number(b.dataset.part) === part));
   $("#partOut").innerHTML = `
     <div class="lab-box">
