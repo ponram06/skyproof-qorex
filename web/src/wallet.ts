@@ -132,7 +132,8 @@ export interface Sent {
 export async function sendHybrid(
   client: RdkClient,
   keys: SigningKeys,
-  messages: EncodeObject[],
+  /** The messages, or a function of the fee and the balance (to send "everything minus the fee"). */
+  messages: EncodeObject[] | ((feeUqor: bigint, balanceUqor: bigint) => EncodeObject[]),
   opts: { alsoSpendUqor?: bigint; what: string; progress?: (step: string) => void; registry?: ReturnType<typeof createRdkRegistry>; registering?: boolean },
 ): Promise<Sent> {
   const progress = opts.progress ?? (() => undefined);
@@ -149,13 +150,16 @@ export async function sendHybrid(
   const { account_number, sequence } = info.json.account;
 
   const registry = opts.registry ?? createRdkRegistry();
+  const balance = await balanceUqor(keys.address);
+  const feeOf = (gas: number) => BigInt(Math.ceil(gas * GAS_PRICE));
+  const msgsFor = (gas: number) => (typeof messages === "function" ? messages(feeOf(gas), balance) : messages);
   const build = (gas: number) =>
     buildHybridTx({
       registry,
       signer,
       pqcKeypair: keys.pqc,
       includePqcPublicKey: keys.includePqcPublicKey,
-      messages,
+      messages: msgsFor(gas),
       fee: { amount: [{ denom: "uqor", amount: String(Math.ceil(gas * GAS_PRICE)) }], gas: String(gas) },
       chainId: client.network.chainId,
       accountNumber: BigInt(account_number),
@@ -164,10 +168,11 @@ export async function sendHybrid(
     });
 
   progress("Estimating the fee…");
-  const sim = await restJson<{ gas_info?: { gas_used: string }; message?: string }>("/cosmos/tx/v1beta1/simulate", { tx_bytes: b64((await build(1_000_000)).txRawBytes) });
+  // simulate with a small fee so "everything minus the fee" still leaves a valid amount
+  const sim = await restJson<{ gas_info?: { gas_used: string }; message?: string }>("/cosmos/tx/v1beta1/simulate", { tx_bytes: b64((await build(typeof messages === "function" ? 200_000 : 1_000_000)).txRawBytes) });
   if (!sim.ok || !sim.json.gas_info) throw new Error(`QoreChain refused the ${opts.what}: ${sim.json.message ?? `HTTP ${sim.status}`}`);
   const gas = Math.ceil(Number(sim.json.gas_info.gas_used) * 1.3) + 5_000;
-  const feeUqor = BigInt(Math.ceil(gas * GAS_PRICE));
+  const feeUqor = feeOf(gas);
   const need = feeUqor + (opts.alsoSpendUqor ?? 0n);
   if ((await balanceUqor(keys.address)) < need) throw new Error(`Not enough QOR: ${Number(need) / 1e6} QOR needed (fee${opts.alsoSpendUqor ? " + deposit" : ""}).`);
 
@@ -240,4 +245,25 @@ export async function fileClaim(
 /** The insurer's decision on a claim in review (SKYI1). */
 export function postDecision(client: RdkClient, keys: SigningKeys, rollupId: string, d: Decision, progress?: (step: string) => void): Promise<Sent> {
   return sendHybrid(client, keys, [postRollupDataMsg({ poster: keys.address, rollupId, data: decisionPost(d) })], { what: "decision", progress });
+}
+
+/**
+ * Move QOR out of the claim wallet to any QoreChain address (an exchange, a
+ * wallet app, a friend): a bank MsgSend, signed hybrid like every other tx.
+ * `amount: "all"` sends the whole balance minus the network fee.
+ */
+export async function sendQor(client: RdkClient, w: ClaimWallet, to: string, amount: bigint | "all", progress?: (step: string) => void): Promise<Sent & { amountUqor: bigint }> {
+  const keys = await walletKeys(client, w);
+  let sentAmt = 0n;
+  const r = await sendHybrid(
+    client,
+    keys,
+    (fee, balance) => {
+      sentAmt = amount === "all" ? balance - fee : amount;
+      if (sentAmt <= 0n) throw new Error("Nothing to send: the balance doesn't cover the network fee.");
+      return [{ typeUrl: "/cosmos.bank.v1beta1.MsgSend", value: { fromAddress: keys.address, toAddress: to, amount: [{ denom: "uqor", amount: sentAmt.toString() }] } }];
+    },
+    { alsoSpendUqor: amount === "all" ? undefined : amount, what: "transfer", progress },
+  );
+  return { ...r, amountUqor: sentAmt };
 }

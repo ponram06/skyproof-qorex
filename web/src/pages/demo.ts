@@ -425,7 +425,7 @@ function step5(): Panel {
     return {
       main: `<div class="paid"><span class="role">Step 5 · Claimant</span><div class="big" style="margin-top:10px">You were paid ${qor(pay.amount)} QOR</div>
         <div class="split"><div><span>Compensation from the operator's pool</span><b>${qor(payoutUqor())} QOR</b></div><div><span>Your deposit back</span><b>${qor(depositOf(c))} QOR</b></div><div><span>Total, one withdrawal</span><b>${qor(pay.amount)} QOR</b></div></div>
-        <p class="muted tiny" style="margin-top:14px">Balance of your demo wallet now: <b id="bal">…</b></p></div>`,
+        <p class="muted tiny" style="margin-top:14px">Balance of your demo wallet now: <b id="bal">…</b></p><p class="muted tiny">This wallet is the claimant's own: in a real claim, the <a class="link" href="#/claims">claim page</a> shows its 24 recovery words and a <b>Send</b> button to move the payout to any other QoreChain wallet.</p></div>`,
       ev: `${evHead()}
         <div class="evs">
           ${evidence("Withdrawal", txHash(pay.tx), "MsgExecuteWithdrawal: recipient is your wallet, amount is the total.")}

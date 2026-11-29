@@ -8,7 +8,7 @@ import {
   type Claim, type Flight,
 } from "../core";
 import { flightLink, resolveTxs, stageOf, timeline } from "../cases";
-import { balanceUqor, CLAIM_FUNDS_QOR, createWallet, fileClaim, fileFingerprint, forgetWallet, loadWallet, restoreWallet, type ClaimWallet } from "../wallet";
+import { balanceUqor, CLAIM_FUNDS_QOR, createWallet, fileClaim, fileFingerprint, forgetWallet, loadWallet, restoreWallet, sendQor, type ClaimWallet } from "../wallet";
 
 const FILED_KEY = "skyproof.filed.v1";
 const filed = (): Record<string, string> => {
@@ -184,7 +184,7 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
   if (!w) {
     box.innerHTML = `
       <div class="field">
-        <div class="result ok"><span class="r-icon">i</span><div><b>No wallet needed.</b><span>A claim on QoreChain must be signed by an account with a quantum-safe (ML-DSA-87) key and carry a 1 QOR deposit. Most people don't have one, so this page makes a claim wallet for you. Its key is created in your browser and never leaves it. Your payout and your deposit back land in it; if you already have a QoreChain wallet, you can send the payout there instead (step 6).</span></div></div>
+        <div class="result ok"><span class="r-icon">i</span><div><b>No wallet needed.</b><span>A claim on QoreChain must be signed by an account with a quantum-safe (ML-DSA-87) key and carry a 1 QOR deposit. Most people don't have one, so this page makes a claim wallet for you. Its key is created in your browser and never leaves it, and it is yours: your payout and your deposit back land in it, and you can send them on to any other QoreChain wallet whenever you like. If you already have one, you can have the payout sent there directly (step 6).</span></div></div>
         <div class="btn-row"><button class="btn primary lg" id="wNew">Start my claim</button><button type="button" class="linkbtn" id="wHave">I filed before: restore my claim wallet</button></div>
         <div class="result warn"><span class="r-icon">!</span><div><b>Judges: the live demo does all of this in one click.</b><span><a class="link" href="#/demo">Open the live demo</a>. It funds a fresh wallet from the demo faucet.</span></div></div>
         <form id="wRestore" hidden class="field"><label><span>Your 24 recovery words</span><textarea id="wWords" rows="2" autocomplete="off" spellcheck="false"></textarea></label><button class="btn">Restore</button></form>
@@ -233,7 +233,19 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
         <div class="btn-row"><button class="btn primary lg" id="cSend" disabled>Pay the 1 QOR deposit and file</button><span class="tiny muted">Deposit refunded with your payout · fees about 0.3 QOR</span></div>
       </form>
       <div id="fileOut" aria-live="polite"></div>
-      <details class="how"><summary>Claim wallet backup</summary><div class="how-body"><p class="tiny">Only needed to use this claim wallet from another browser. Anyone with these words controls it. Testnet only.</p><p class="mono words" id="wWordsShow" hidden>${esc(w.mnemonic)}</p><div class="btn-row"><button class="btn sm" id="wShow">Show words</button><button class="btn sm" id="wForget">Remove from this browser</button></div></div></details>
+      <div class="money" id="wMoney">
+        <h4>This wallet and its money are yours</h4>
+        <p class="tiny muted">It is an ordinary QoreChain account. Nobody else, not SkyProof and not the insurer, holds its key. Your payout lands here, and you can get it out in either of two ways.</p>
+        <div class="money-step"><b>1. Keep your 24 recovery words.</b><span class="tiny muted">They are the wallet. With them you can open it again on any device ("I filed before: restore my claim wallet"). Write them down: if you clear this browser without them, the wallet is gone.</span>
+          <p class="mono words" id="wWordsShow" hidden>${esc(w.mnemonic)}</p>
+          <div class="btn-row"><button type="button" class="btn sm" id="wShow">Show words</button><button type="button" class="btn sm" id="wCopyWords">Copy words</button></div></div>
+        <form class="money-step" id="wSend"><b>2. Send your QOR to another wallet.</b><span class="tiny muted">Any QoreChain address: a wallet app, an exchange account, a friend. Signed quantum-safe like every SkyProof transaction.</span>
+          <div class="grid-2"><label><span>To address</span><input id="wTo" class="mono" placeholder="qor1…" autocomplete="off" spellcheck="false" required /></label>
+          <label><span>Amount (QOR)</span><input id="wAmt" type="number" min="0.000001" step="0.000001" placeholder="e.g. 6" /></label></div>
+          <div class="btn-row"><button class="btn primary sm" id="wSendAll" type="button">Send everything</button><button class="btn sm" id="wSendAmt">Send this amount</button><span class="tiny muted">A small network fee is taken from the balance</span></div>
+          <div id="wSendOut" aria-live="polite"></div></form>
+        <p class="tiny"><button type="button" class="linkbtn" id="wForget">Remove this wallet from this browser</button></p>
+      </div>
     </div>`;
   let funded = false;
   const refresh = async () => {
@@ -268,6 +280,39 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
     p.hidden = !p.hidden;
     $("#wShow").textContent = p.hidden ? "Show words" : "Hide words";
   };
+  $("#wCopyWords").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(w.mnemonic);
+      $("#wCopyWords").textContent = "Copied";
+    } catch {
+      $("#wWordsShow").hidden = false;
+    }
+  };
+  const sendOut = async (amount: bigint | "all") => {
+    const out = $("#wSendOut");
+    const to = $<HTMLInputElement>("#wTo").value.trim();
+    if (!QOR_ADDR.test(to)) return void (out.innerHTML = result("bad", "That isn't a QoreChain address", "It should start with qor1."));
+    if (to === w.address) return void (out.innerHTML = result("bad", "That is this wallet", "Paste the address of the wallet you want to send to."));
+    if (amount !== "all" && amount <= 0n) return void (out.innerHTML = result("bad", "Enter an amount", "Or use Send everything."));
+    const btns = [$<HTMLButtonElement>("#wSendAll"), $<HTMLButtonElement>("#wSendAmt")];
+    btns.forEach((b) => (b.disabled = true));
+    try {
+      const r = await sendQor(client, w, to, amount, (step) => busy(out, step));
+      out.innerHTML = result("ok", `Sent ${qor(r.amountUqor)} QOR`, `To ${esc(short(to))}. Fee ${qor(r.feeUqor)} QOR.`) + evidence("Transfer", txHash(r.txhash), "MsgSend from your claim wallet, confirmed on QoreChain.");
+      funded = false;
+      refresh();
+    } catch (e) {
+      fail(out, e);
+    } finally {
+      btns.forEach((b) => (b.disabled = false));
+    }
+  };
+  $("#wSendAll").onclick = () => sendOut("all");
+  $("#wSend").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = Number($<HTMLInputElement>("#wAmt").value);
+    sendOut(Number.isFinite(v) ? BigInt(Math.round(v * 1e6)) : 0n);
+  });
   $("#wForget").onclick = () => {
     if ($("#wForget").dataset.sure !== "1") {
       $("#wForget").dataset.sure = "1";

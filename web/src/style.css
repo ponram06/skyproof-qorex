@@ -444,3 +444,8 @@ legend { font-weight: 600; font-size: 14px; padding: 0 6px; }
   .table th, .table td { padding: 10px 12px; }
   .card { padding: 18px; }
 }
+
+.money { border: 1px solid var(--line-2); border-radius: 12px; padding: 14px 16px; background: #f8fbff; display: grid; gap: 12px; }
+.money h4 { margin: 0; font-size: 15px; }
+.money-step { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line-2); }
+.money-step .words { word-break: break-word; }
