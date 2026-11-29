@@ -184,26 +184,12 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
   if (!w) {
     box.innerHTML = `
       <div class="field">
-        <label><span>1. Your QoreChain address</span><div class="row"><input id="wPay" placeholder="qor1… (your payout and deposit refund go here)" autocomplete="off" spellcheck="false" value="${esc(savedPayTo())}" /><button class="btn primary" id="wStart">Continue</button></div>
-          <small>Next, this page makes a filing address that signs your claim with ML-DSA-87. You send it ${CLAIM_FUNDS_QOR} test QOR: the 1 QOR deposit plus fees.</small></label>
-        <p class="tiny muted">No wallet? <button type="button" class="linkbtn" id="wNew">Keep the payout in a wallet this page makes</button> · <button type="button" class="linkbtn" id="wHave">Restore an earlier filing wallet</button></p>
+        <div class="result ok"><span class="r-icon">i</span><div><b>No wallet needed.</b><span>A claim on QoreChain must be signed by an account with a quantum-safe (ML-DSA-87) key and carry a 1 QOR deposit. Most people don't have one, so this page makes a claim wallet for you. Its key is created in your browser and never leaves it. Your payout and your deposit back land in it; if you already have a QoreChain wallet, you can send the payout there instead (step 6).</span></div></div>
+        <div class="btn-row"><button class="btn primary lg" id="wNew">Start my claim</button><button type="button" class="linkbtn" id="wHave">I filed before: restore my claim wallet</button></div>
         <div class="result warn"><span class="r-icon">!</span><div><b>Judges: the live demo does all of this in one click.</b><span><a class="link" href="#/demo">Open the live demo</a>. It funds a fresh wallet from the demo faucet.</span></div></div>
         <form id="wRestore" hidden class="field"><label><span>Your 24 recovery words</span><textarea id="wWords" rows="2" autocomplete="off" spellcheck="false"></textarea></label><button class="btn">Restore</button></form>
         <div id="fileOut" aria-live="polite"></div>
       </div>`;
-    $("#wStart").onclick = async () => {
-      const a = $<HTMLInputElement>("#wPay").value.trim().toLowerCase();
-      if (!QOR_ADDR.test(a)) {
-        $("#fileOut").innerHTML = result("bad", "That isn't a QoreChain address", "It starts with qor1.");
-        return;
-      }
-      try {
-        localStorage.setItem(PAY_KEY, a);
-      } catch {
-        /* a convenience */
-      }
-      renderFileBox(await createWallet(), flight);
-    };
     $("#wNew").onclick = async () => {
       try {
         localStorage.removeItem(PAY_KEY);
@@ -225,8 +211,8 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
   }
   box.innerHTML = `
     <div class="field">
-      <div class="ev" style="border:1px solid var(--line);border-radius:12px"><span class="ev-k">Filing address</span><span class="ev-v">${hash(w.address, ACCOUNT_URL(w.address), "Balance")} <span class="badge plain" id="wBal">Checking…</span></span></div>
-      <div id="wFund" hidden>${result("warn", `Send at least ${CLAIM_FUNDS_QOR} test QOR to the filing address`, "1 QOR deposit (back with your payout) plus fees. This page checks every few seconds.")}
+      <div class="ev" style="border:1px solid var(--line);border-radius:12px"><span class="ev-k">Your claim wallet</span><span class="ev-v">${hash(w.address, ACCOUNT_URL(w.address), "Balance")} <span class="badge plain" id="wBal">Checking…</span></span></div>
+      <div id="wFund" hidden>${result("warn", `Fund your claim wallet with ${CLAIM_FUNDS_QOR} test QOR`, "That is the 1 QOR deposit (back with your payout) plus network fees. Send it from any QoreChain wallet, or judges can use the demo faucet below. This page checks every few seconds.")}
         <p class="tiny" style="margin-top:8px"><button type="button" class="btn sm" id="wFaucet">Judges: fund it from the demo faucet</button> <span class="muted" id="wFaucetOut">Sends 1.6 test QOR to this new, empty address.</span></p></div>
       <form id="claimForm" class="field">
         <label><span>2. Where did it happen?</span><small>Click the map. Circles are where each registered drone may fly; red ones are no-fly zones.</small></label>
@@ -240,14 +226,14 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
         <label><span>5. What happened?</span><textarea id="cNote" rows="3" maxlength="280" required placeholder="e.g. The parcel fell on my car near the drop point."></textarea></label>
         <label><span>Describe the place <em class="muted">(optional, public)</em></span><input id="cWhere" maxlength="140" placeholder="e.g. car park behind 12 Main St" /></label>
         <fieldset><legend>6. Where should the payout go?</legend>
-          <label class="match-row"><input type="radio" name="cPay" value="own"${savedPayTo() ? " checked" : ""} /><span class="grow"><b>My own address</b><input id="cPayTo" placeholder="qor1…" class="mono" value="${esc(savedPayTo())}" style="margin-top:6px" /></span></label>
-          <label class="match-row"><input type="radio" name="cPay" value="self"${savedPayTo() ? "" : " checked"} /><span class="grow"><b>The filing address above</b></span></label>
+          <label class="match-row"><input type="radio" name="cPay" value="self" checked /><span class="grow"><b>My claim wallet</b><span class="muted block tiny">The wallet this page made for you, shown above. Simplest.</span></span></label>
+          <label class="match-row"><input type="radio" name="cPay" value="own" /><span class="grow"><b>A QoreChain wallet I already have</b><span class="muted block tiny">Only if you have one. Paste its address (qor1…).</span><input id="cPayTo" placeholder="qor1…" class="mono" autocomplete="off" spellcheck="false" /></span></label>
         </fieldset>
         <label><span>Photo proof <em class="muted">(optional)</em></span><input type="file" id="cPhoto" accept="image/*" /><small>The photo stays on your device. Only its SHA-256 fingerprint goes on chain.</small><small class="mono" id="cPhotoHash"></small></label>
         <div class="btn-row"><button class="btn primary lg" id="cSend" disabled>Pay the 1 QOR deposit and file</button><span class="tiny muted">Deposit refunded with your payout · fees about 0.3 QOR</span></div>
       </form>
       <div id="fileOut" aria-live="polite"></div>
-      <details class="how"><summary>Filing wallet options</summary><div class="how-body"><p class="tiny">Only needed to use this filing address from another browser. Anyone with these words controls it. Testnet only.</p><p class="mono words" id="wWordsShow" hidden>${esc(w.mnemonic)}</p><div class="btn-row"><button class="btn sm" id="wShow">Show words</button><button class="btn sm" id="wForget">Remove from this browser</button></div></div></details>
+      <details class="how"><summary>Claim wallet backup</summary><div class="how-body"><p class="tiny">Only needed to use this claim wallet from another browser. Anyone with these words controls it. Testnet only.</p><p class="mono words" id="wWordsShow" hidden>${esc(w.mnemonic)}</p><div class="btn-row"><button class="btn sm" id="wShow">Show words</button><button class="btn sm" id="wForget">Remove from this browser</button></div></div></details>
     </div>`;
   let funded = false;
   const refresh = async () => {
@@ -339,10 +325,10 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
   if (flight) $<HTMLSelectElement>("#cDrone").value = flights.find((x) => x.id === flight)?.drone ?? "";
   const areas = Object.entries(data.drones).filter(([, d]) => d.permit);
   const map = L.map($("#cMap"), { scrollWheelZoom: false }).setView([19.08, 72.85], 11);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap contributors &copy; CARTO" }).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
   areas.forEach(([id, d]) => {
     const a = d.permit!.area;
-    L.circle([a.lat, a.lon], { radius: a.r, color: "#b9f227", weight: 2, fillOpacity: 0.06 }).addTo(map).bindTooltip(`${id} · ${FLEET[id]?.area ?? "permit area"}`);
+    L.circle([a.lat, a.lon], { radius: a.r, color: "#0a6cff", weight: 2, fillOpacity: 0.08 }).addTo(map).bindTooltip(`${id} · ${FLEET[id]?.area ?? "permit area"}`);
     for (const z of d.permit!.noFly) L.circle([z.lat, z.lon], { radius: z.r, color: "#ff6b5e", weight: 1, dashArray: "4", fillOpacity: 0.15 }).addTo(map).bindTooltip("No-fly zone");
   });
   if (areas.length) {
@@ -358,7 +344,7 @@ function renderFileBox(w: ClaimWallet | undefined, flight?: string) {
   map.on("click", (e: L.LeafletMouseEvent) => {
     pin = { lat: Math.round(e.latlng.lat * 1e5) / 1e5, lon: Math.round(e.latlng.lng * 1e5) / 1e5 };
     marker?.remove();
-    marker = L.circleMarker([pin.lat, pin.lon], { radius: 8, color: "#07090d", fillColor: "#b9f227", fillOpacity: 1, weight: 2 }).addTo(map);
+    marker = L.circleMarker([pin.lat, pin.lon], { radius: 8, color: "#ffffff", fillColor: "#0a6cff", fillOpacity: 1, weight: 2 }).addTo(map);
     const here = dronesHere();
     $("#cPinNote").innerHTML = `Pinned ${pin.lat}, ${pin.lon}. ${here.length ? `Drones allowed here: <b>${here.map(esc).join(", ")}</b>.` : "No registered drone may fly here."}`;
     repick();
