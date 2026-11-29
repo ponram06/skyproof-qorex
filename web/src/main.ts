@@ -3,6 +3,7 @@ import { $, $$, chain, clearTimers, data, esc, loadData, qor, refreshData, short
 import { disposeArenas } from "./scene";
 import * as home from "./pages/home";
 import * as flightsPage from "./pages/flights";
+import * as verify from "./pages/verifyPage";
 
 export interface Page {
   render(params: string[]): string;
@@ -12,9 +13,10 @@ export interface Page {
 const pages: Record<string, Page> = {
   "": home,
   flights: flightsPage,
+  verify,
 };
 // Old links keep working.
-const ALIAS: Record<string, string> = {};
+const ALIAS: Record<string, string> = { proof: "verify" };
 
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
