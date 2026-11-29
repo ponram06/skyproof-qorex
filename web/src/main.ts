@@ -2,6 +2,7 @@ import "./polyfill";
 import { $, $$, chain, clearTimers, data, esc, loadData, qor, refreshData, short, tickChain, txOfPost, TX_URL, claimForPayout, flights, confirmedPayouts } from "./core";
 import { disposeArenas } from "./scene";
 import * as home from "./pages/home";
+import * as demo from "./pages/demo";
 import * as flightsPage from "./pages/flights";
 import * as claims from "./pages/claims";
 import * as verify from "./pages/verifyPage";
@@ -13,6 +14,7 @@ export interface Page {
 
 const pages: Record<string, Page> = {
   "": home,
+  demo,
   flights: flightsPage,
   claims,
   verify,
