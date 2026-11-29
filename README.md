@@ -151,7 +151,7 @@ Deploy the website, either way:
 - [`@qorechain/rdk`](https://github.com/qorechain/qorechain-rdk) (Apache-2.0): rollup client, qledger-v1, envelopes, settlement receipts.
 - [`@qorechain/sdk`](https://github.com/qorechain/qorechain-sdk): accounts and hybrid ML-DSA-87 signing.
 - [`@noble/hashes`](https://github.com/paulmillr/noble-hashes) (MIT), [`@cosmjs/stargate`](https://github.com/cosmos/cosmjs) (Apache-2.0), [`dotenv`](https://github.com/motdotla/dotenv) (BSD-2-Clause).
-- Website: [Vite](https://vitejs.dev) (MIT), [three.js](https://threejs.org) (MIT) for the 3D demo, [Leaflet](https://leafletjs.com) (BSD-2-Clause) with map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
+- Website: [Vite](https://vitejs.dev) (MIT), [three.js](https://threejs.org) (MIT) for the 3D demo with cars, people and trees by [Quaternius](https://quaternius.com) (CC0), [Leaflet](https://leafletjs.com) (BSD-2-Clause) with map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 - QoreX logo on the 3D drone: QoreChain's, used to mark the hackathon entry.
 - Hosting: an Azure VM with nginx and a Let's Encrypt certificate.
 - Demo video: 3D models from [Poly Pizza](https://poly.pizza): "Drone" by Silly Fear and "Apartment building" by Poly by Google ([CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)); characters, cars and trees by Quaternius, "Building B" by Kay Lousberg and "Cardboard Box" by Kenney (CC0). Narration: Microsoft neural text-to-speech via [edge-tts](https://github.com/rany2/edge-tts). Rendered with three.js and [Playwright](https://playwright.dev), edited with [FFmpeg](https://ffmpeg.org).

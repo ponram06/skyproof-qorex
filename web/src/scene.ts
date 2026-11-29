@@ -11,7 +11,7 @@ export const disposeArenas = () => {
 };
 
 export function show(root: HTMLElement, recs: Rec[], permit: Permit, verdict: Verdict, opts: Parameters<typeof mountArena>[4] = {}) {
-  const a = mountArena(root, recs, permit, verdict, { dusk: true, ...opts });
+  const a = mountArena(root, recs, permit, verdict, { dusk: false, ...opts });
   arenas.push(a);
   return a;
 }

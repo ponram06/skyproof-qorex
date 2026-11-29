@@ -10,6 +10,8 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { carModel, loadModels, personModel } from "./models";
 import type { Permit, Verdict } from "../../rollup/src/rules";
 
 export type Rec = { seq: number; t: number; k: string; lat?: number; lon?: number; alt?: number; wind?: number; act?: string; ok?: boolean; req?: string };
@@ -19,14 +21,14 @@ export interface ArenaHandle {
 
 const M = 5; // metres per unit
 const C = {
-  ground: 0x9fb88a,
+  ground: 0x86a872,
   park: 0x86ad6c,
   road: 0x3d4148,
   lane: 0xf4f1e8,
   walk: 0xd9d4c7,
   trunk: 0x7a5a3a,
   leaf: [0x3f7d4a, 0x4f8f4f, 0x2f6b45],
-  blocks: [0xe8e2d6, 0xd8d2c4, 0xc9c3b6, 0xf1ece2, 0xb9c1c9, 0xd3c4b0],
+  blocks: [0xe3d5bf, 0xc98f6b, 0x9fb3c8, 0xf0e6d6, 0xb8695a, 0xd9c29c, 0x7f93a8, 0xe8dccb],
   drone: 0x1b1d22,
   prop: 0xf2b134,
   parcel: 0xb07a45,
@@ -345,15 +347,39 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
 
   // ---- scene ------------------------------------------------------------------------
   const scene = new THREE.Scene();
-  const SKY = opts.dusk ? 0x1a2433 : 0xdfe7ee;
-  scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, opts.dusk ? 120 : 160, opts.dusk ? 460 : 520);
+  const SKY = opts.dusk ? 0x1a2433 : 0xcfe0f0;
+  const skyCanvas = document.createElement("canvas");
+  skyCanvas.width = 2;
+  skyCanvas.height = 256;
+  const skyG = skyCanvas.getContext("2d")!;
+  const grad = skyG.createLinearGradient(0, 0, 0, 256);
+  if (opts.dusk) {
+    grad.addColorStop(0, "#0e1726");
+    grad.addColorStop(0.6, "#2a3550");
+    grad.addColorStop(1, "#5a4a5e");
+  } else {
+    grad.addColorStop(0, "#5f9fe0");
+    grad.addColorStop(0.55, "#a9cdf0");
+    grad.addColorStop(1, "#e8f1fa");
+  }
+  skyG.fillStyle = grad;
+  skyG.fillRect(0, 0, 2, 256);
+  const skyTex = new THREE.CanvasTexture(skyCanvas);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = skyTex;
+  scene.fog = new THREE.Fog(SKY, opts.dusk ? 120 : 260, opts.dusk ? 460 : 820);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 2000);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = opts.dusk ? 1.0 : 0.95;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTex;
+  scene.environmentIntensity = opts.dusk ? 0.35 : 0.4;
   view.appendChild(renderer.domElement);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -436,7 +462,45 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
         boxes.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(x, h / 2 + 0.25, z), new THREE.Quaternion(), new THREE.Vector3(w, h, d)), c: new THREE.Color(C.blocks[Math.floor(rand() * C.blocks.length)]) });
       }
     }
-  const bMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), boxes.length);
+  // Facades: glass windows on every wall, drawn from world position so they fit any building size.
+  const bMat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.05 });
+  bMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", `#include <common>
+varying vec3 vWPos;
+varying vec3 vWNorm;`)
+      .replace(
+        "#include <worldpos_vertex>",
+        `#include <worldpos_vertex>
+vec4 wpx = vec4(transformed, 1.0);
+mat3 nm = mat3(modelMatrix);
+#ifdef USE_INSTANCING
+wpx = instanceMatrix * wpx;
+nm = nm * mat3(instanceMatrix);
+#endif
+vWPos = (modelMatrix * wpx).xyz;
+vWNorm = normalize(nm * objectNormal);`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>
+varying vec3 vWPos;
+varying vec3 vWNorm;`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+float wall = 1.0 - step(0.5, abs(vWNorm.y));
+vec2 fuv = abs(vWNorm.x) > 0.5 ? vec2(vWPos.z, vWPos.y) : vec2(vWPos.x, vWPos.y);
+vec2 cell = fract(fuv / vec2(1.9, 2.6));
+float win = step(0.2, cell.x) * step(cell.x, 0.8) * step(0.28, cell.y) * step(cell.y, 0.82) * step(1.4, vWPos.y);
+float lit = step(0.86, fract(sin(dot(floor(fuv / vec2(1.9, 2.6)), vec2(12.9898, 78.233))) * 43758.5453));
+vec3 glass = mix(vec3(0.17, 0.27, 0.38), vec3(0.55, 0.72, 0.86), 0.25 + 0.2 * (fuv.y / 40.0));
+glass = mix(glass, vec3(0.98, 0.86, 0.55), lit * 0.55);
+diffuseColor.rgb = mix(diffuseColor.rgb, glass, win * wall);
+float roof = step(0.5, vWNorm.y);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.78 + vec3(0.06), roof);`,
+      );
+  };
+  const bMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bMat, boxes.length);
   boxes.forEach((b, i) => {
     bMesh.setMatrixAt(i, b.m);
     bMesh.setColorAt(i, b.c);
@@ -454,12 +518,18 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
   }
   const bandMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0x4d5868 }), bands.length);
   bands.forEach((m, i) => bandMesh.setMatrixAt(i, m));
+  bandMesh.visible = false; // the facade shader draws the windows now
   scene.add(bandMesh);
 
   // Trees along the route as well as in parks.
   for (let i = 0; i < track.length; i += 2) {
     const p = track[i].p;
     trees.push(new THREE.Vector3(p.x + 10 + rand() * 6, 0, p.z + (rand() - 0.5) * 6), new THREE.Vector3(p.x - 10 - rand() * 6, 0, p.z + (rand() - 0.5) * 6));
+  }
+  const PARK = dropPad ? new THREE.Vector3(dropPad.x + 11, 0, dropPad.z + 5) : undefined;
+  for (let k = trees.length - 1; k >= 0; k--) {
+    const t = trees[k];
+    if ((dropPad && Math.hypot(t.x - dropPad.x, t.z - dropPad.z) < 16) || (PARK && Math.hypot(t.x - PARK.x, t.z - PARK.z) < 12) || Math.hypot(t.x - track[0].p.x, t.z - track[0].p.z) < 12) trees.splice(k, 1);
   }
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.45, 2.4, 6), new THREE.MeshLambertMaterial({ color: C.trunk }), trees.length);
   const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(2.4, 5.5, 7), new THREE.MeshLambertMaterial(), trees.length);
@@ -711,7 +781,8 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
   carBody.castShadow = carCab.castShadow = true;
   parked.add(carBody, carCab, ...hazards);
   parked.visible = windHit;
-  if (dropPad) parked.position.set(dropPad.x + 9, 0, dropPad.z + 4);
+  if (PARK) parked.position.copy(PARK);
+  parked.scale.setScalar(1.35);
   scene.add(parked);
   const carRing = padRing.clone();
   carRing.material = (padRing.material as THREE.MeshBasicMaterial).clone();
@@ -722,6 +793,57 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
   carSign.visible = false;
   scene.add(carSign);
   const CAR_AT = dropAct ? dropAct.t + 2500 : Infinity;
+
+  // ---- real models (cars, people, trees), swapped in once loaded ----------------------------
+  const mixers: THREE.AnimationMixer[] = [];
+  let padPerson: ReturnType<typeof personModel> | undefined;
+  let disposed = false;
+  loadModels()
+    .then((m) => {
+      if (disposed) return;
+      // trees: one instanced mesh per part of each tree model
+      const groups = [0, 1].map((k) => trees.filter((_, i) => i % 2 === k));
+      groups.forEach((list, k) => {
+        if (!list.length) return;
+        m.trees[k].updateMatrixWorld(true);
+        m.trees[k].traverse((x) => {
+          const mesh = x as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, list.length);
+          list.forEach((p, i) => {
+            const sc = 0.75 + ((i * 37) % 10) / 20;
+            const base = new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), new THREE.Vector3(sc, sc, sc));
+            inst.setMatrixAt(i, base.multiply(mesh.matrixWorld));
+          });
+          inst.castShadow = true;
+          scene.add(inst);
+        });
+      });
+      trunk.visible = crown.visible = false;
+      // moving cars and the parked one
+      cars.forEach((c, i) => {
+        c.g.children.forEach((ch) => (ch.visible = false));
+        c.g.add(carModel(m, i, carColors[i % carColors.length]));
+      });
+      carBody.visible = carCab.visible = false;
+      const pc = carModel(m, 1, 0xd7263d);
+      parked.add(pc);
+      carCab.userData.model = pc;
+      // people: animated, walking
+      for (const w of walkers) {
+        const pm = personModel(m);
+        w.p.children.forEach((ch) => (ch.visible = false));
+        w.p.add(pm.object);
+        pm.play("Walk");
+        mixers.push(pm.mixer);
+      }
+      padPerson = personModel(m);
+      atPad.children.forEach((ch) => (ch.visible = false));
+      atPad.add(padPerson.object);
+      padPerson.play("Idle");
+      mixers.push(padPerson.mixer);
+    })
+    .catch((e) => console.warn("arena models:", e));
   if (windHit) {
     for (const e of events) if (e.r === dropAct) e.hold = 0;
     events.push({
@@ -776,6 +898,11 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
     else camera.position.set(centre.x + routeSpan * 0.45, routeSpan * 0.5, centre.z + routeSpan * 0.6);
   };
   setOverview();
+  if (opts.fill) {
+    // the hero: start close behind the drone instead of easing in from far away
+    camera.position.set(track[0].p.x + 34, 30, track[0].p.z + 34);
+    controls.target.copy(track[0].p);
+  }
   const resize = () => {
     const w = view.clientWidth || 800;
     const h = opts.fill ? Math.max(240, view.clientHeight || root.clientHeight || 480) : opts.compact ? Math.max(300, Math.round(w * 0.62)) : Math.max(360, Math.min(640, Math.round(w * 0.52)));
@@ -917,6 +1044,8 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
     if (windHit) {
       const smash = simT > CAR_AT;
       carCab.scale.y = smash ? 0.45 : 1;
+      const pcm = carCab.userData.model as THREE.Object3D | undefined;
+      if (pcm) pcm.scale.y = smash ? 0.82 : 1;
       carCab.position.y = smash ? 1.7 : 1.9;
       hazards.forEach((l) => (l.visible = smash && Math.sin(now / 150) > 0));
       carSign.visible = smash;
@@ -938,6 +1067,10 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
         const walking = k > 0 && k < 1;
         atPad.position.set(dropPad.x + 1.5 + k * 16, 0.65 + (walking ? Math.abs(Math.sin(now / 120)) * 0.35 : 0), dropPad.z + 1 + k * 6);
         atPad.rotation.y = k > 0 ? -Math.PI / 2.5 : 0;
+        if (padPerson) {
+          padPerson.play(walking ? "Walk" : "Idle");
+          atPad.position.y = 0.65;
+        }
         const dp = drone.position;
         waitSign.visible = simT >= firstDeny!.t && simT < lastAllow!.t;
         waitSign.position.set(dp.x, dp.y + 8, dp.z);
@@ -950,6 +1083,7 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
           const k = Math.min(1, (simT - personLeaves) / 9000);
           atPad.position.set(dropPad.x + 2.5 + k * 22, 0.65, dropPad.z + 1.5 + k * 8);
           atPad.rotation.y = -Math.PI / 2.5;
+          padPerson?.play(k < 1 ? "Walk" : "Idle");
         }
       }
     }
@@ -965,8 +1099,13 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
       personSign.position.set(atPad.position.x + 6, 10, atPad.position.z);
       hitSign.visible = hit;
       hitSign.position.set(atPad.position.x, 7, atPad.position.z + 8);
-      atPad.rotation.z = (-Math.PI / 2) * fall;
-      atPad.position.y = 0.65 + 0.55 * fall;
+      if (padPerson) {
+        if (hit) padPerson.play("Death");
+        else if (!waits && simT < personLeaves) padPerson.play("Idle");
+      } else {
+        atPad.rotation.z = (-Math.PI / 2) * fall;
+        atPad.position.y = 0.65 + 0.55 * fall;
+      }
       if (hit) {
         (padRing.material as THREE.MeshBasicMaterial).color.setHex(C.bad);
         padRing.scale.setScalar(1.3 + 0.2 * Math.sin(now / 200));
@@ -1007,7 +1146,7 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
     for (const w of walkers) {
       w.a += w.w * dt;
       w.p.position.set(w.c.x + Math.cos(w.a) * w.r, 0.35, w.c.z + Math.sin(w.a) * w.r);
-      w.p.rotation.y = -w.a;
+      w.p.rotation.y = -w.a + (padPerson ? Math.PI : 0);
     }
 
     for (const e of events) {
@@ -1029,6 +1168,7 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
     flash = Math.max(0, flash - dt * 0.7);
     glow.intensity = flash * 60;
 
+    for (const mx of mixers) mx.update(dt);
     // Trail: draw the path flown so far.
     trailGeo.setDrawRange(0, i + 1);
 
@@ -1060,7 +1200,9 @@ export function mountArena(root: HTMLElement, recs: Rec[], permit: Permit, verdi
 
   return {
     dispose() {
+      disposed = true;
       cancelAnimationFrame(raf);
+      pmrem.dispose();
       ro.disconnect();
       controls.dispose();
       scene.traverse((obj) => {
