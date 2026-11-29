@@ -54,3 +54,15 @@ export function parseHeaderPost(postHex: string): { header: SegmentHeader; signa
 
 export const verifyHeader = (header: SegmentHeader, signature: Uint8Array, dronePublicKeyHex: string): boolean =>
   pqcVerify(unhex(dronePublicKeyHex), tagged("skyproof/segment-header/v1", enc.encode(canonical(header))), signature);
+
+/** The exact bytes a drone signs for a header: canonical JSON (before the domain tag). */
+export const headerBytes = (header: SegmentHeader) => enc.encode(canonical(header));
+
+/** Verify a drone signature over raw header bytes, so a judge can change one byte and re-check. */
+export const verifyHeaderBytes = (bytes: Uint8Array, signature: Uint8Array, dronePublicKeyHex: string): boolean => {
+  try {
+    return pqcVerify(unhex(dronePublicKeyHex), tagged("skyproof/segment-header/v1", bytes), signature);
+  } catch {
+    return false;
+  }
+};

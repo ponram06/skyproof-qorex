@@ -2,6 +2,7 @@ import "./polyfill";
 import { $, $$, chain, clearTimers, data, esc, loadData, qor, refreshData, short, tickChain, txOfPost, TX_URL, claimForPayout, flights, confirmedPayouts } from "./core";
 import { disposeArenas } from "./scene";
 import * as home from "./pages/home";
+import * as flightsPage from "./pages/flights";
 
 export interface Page {
   render(params: string[]): string;
@@ -10,6 +11,7 @@ export interface Page {
 
 const pages: Record<string, Page> = {
   "": home,
+  flights: flightsPage,
 };
 // Old links keep working.
 const ALIAS: Record<string, string> = {};
