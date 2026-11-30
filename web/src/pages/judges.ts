@@ -3,7 +3,7 @@ import { $$, completedCase, confirmedPayouts, data, esc, flights, pageHead, ROLL
 
 const REPO = "https://github.com/ponram06/skyproof-qorex";
 /** Set once the pitch video is uploaded. */
-const VIDEO_URL = "";
+const VIDEO_URL = "https://youtu.be/litrk0W_Dxc";
 const TICKS = "skyproof.judgeTicks.v1";
 const ticks = (): string[] => {
   try {

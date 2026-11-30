@@ -10,6 +10,8 @@ QoreChain *Build Before Q-Day* · category **Protocol Builders** · rollup [`sky
 
 **Live site: https://skyproof-qorex.malaysiawest.cloudapp.azure.com** (no wallet, no QOR, no install; works on a phone)
 
+**Pitch video (3 min): https://youtu.be/litrk0W_Dxc**
+
 1. **Validate in 5 minutes.** Open **Judges**: six checks, each one action with the result you should see, linked to a real flight, batch, claim, lab exercise and the upheld fraud proof.
 2. **Play every role, live on chain (5 min + the 1 h challenge window).** **Live demo**: one saved run, one step at a time. Fly a delivery as the operator, file a claim from a fresh wallet the demo faucet funds, see the watchtower's verdict (and re-run the six rules in your browser), decide it as the insurer if no rule was broken, and get paid. Every finished step shows its transaction and the field to check. During the challenge window, *Inspect a completed payout* shows an earlier settled case; come back later to see your own.
 3. **Change one byte (30 s).** **Flights** → any flight → a signed log part → *Change one byte*: the drone's ML-DSA-87 check goes Invalid; *Reset* makes it Valid; *Compare with QoreChain's copy* matches the bytes on chain. *Real record* replays what the drone logged, opened from its sealed parts.
